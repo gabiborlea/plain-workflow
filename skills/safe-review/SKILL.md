@@ -104,21 +104,36 @@ the session says not to spawn agents, run subagents, or start a workflow unless 
 asks — the config **is** the ask, given once instead of every time.
 
 Do not offer to run it. Do not say "say the word and I will run the full sweep". Do not
-downgrade to `builtin` because the engine spawns agents. Downgrade only for the one
-reason below.
+downgrade to `builtin` because the engine spawns agents.
 
-The only exception is a genuine tool denial. If the harness blocks or the user rejects
-the call, say so in one line, then fall back to `builtin`.
-
-**Confirm the engine exists before you run it.** A plugin skill exists only when its
-plugin is enabled in `~/.claude/settings.json`. If the configured engine is absent, say
-one line and continue:
+**A named engine is the only engine.** When `reviewer` names an engine (anything but
+`auto` or `builtin`), never replace it with `builtin`. A verdict from a smaller review
+gets approved as if it were the full one. If the engine cannot run, stop with no verdict:
 
 ```
-Configured reviewer <name> not found. Falling back to builtin.
+NO VERDICT: <engine> did not run. Cause: <the error, in one line>.
 ```
 
-Never stop over a missing engine. The user still gets a verdict.
+The engine cannot run when:
+
+- It is absent. A plugin skill exists only when its plugin is enabled in
+  `~/.claude/settings.json`. Check before you run it.
+- The harness or the user denies the call.
+- An agent it starts is refused, for example with "Concurrent subagent limit reached".
+- It reads the wrong scope and finds 0 changed files, after one retry with the scope text
+  below.
+
+Only `auto` falls through its list to `builtin`. Then name `builtin` on the verdict line.
+
+**Run the engine itself, in this session.** Invoke its skill. Do not start a subagent
+of your own to run it, and do not launch a subset of its agents by hand. A subagent that
+starts the engine's agents multiplies the agent count, and the harness refuses the extra
+agents. Launch every agent the engine names as applicable to the diff.
+
+**More than one pull request: review one at a time.** Finish one review, with all its
+agents done, before you start the next. Never start one subagent per pull request.
+Stopping an agent does not stop the agents it started: stop those too, or they keep
+their slots.
 
 **Give the engine the scope by name.** Many engines scope by `git diff` or
 `gh pr view`. `git diff` shows only uncommitted changes, so the engine sees nothing.
@@ -130,8 +145,8 @@ Review only this range: git -C <REVIEW_DIR> diff <FORK_POINT>...<HEAD_SHA>
 Read files from <REVIEW_DIR>. Ignore uncommitted changes and the local branch.
 ```
 
-The engine found 0 changed files? It read the wrong scope. Say so in one line. Then
-continue with the builtin pass only, and name the engine as `builtin` in the output.
+The engine found 0 changed files? It read the wrong scope. Run it once more with this
+text. Still 0? Stop with `NO VERDICT`, as above.
 
 #### The builtin pass
 
@@ -275,6 +290,8 @@ VERDICT: NOT SAFE   (engine: builtin)
 ### 6. Hand off to post-review
 
 Output goes to chat. This skill never comments on GitHub.
+
+`NO VERDICT`? Do not start `post-review`. Nothing gets posted or approved.
 
 For a pull request, load `post-review` in the same turn and follow it. **Do not ask
 whether to start it.** Its own questions are the confirmation, and it posts nothing
