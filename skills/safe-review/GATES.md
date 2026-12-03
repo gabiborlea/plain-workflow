@@ -5,35 +5,45 @@ Every finding from the sweep runs this in order. Stop at the first fail.
 ```
 finding
    │
-   ├─ Gate 1: on a line this diff added or changed? ──── no ──▶ OPTIONAL
+   ├─ Gate 1: caused by this diff? ───────────────────── no ──▶ OPTIONAL
    │                                                              (pre-existing)
    ├─ Gate 2: breaks the feature, or unsafe for main? ── no ──▶ OPTIONAL
    │                                                              (nit)
-   ├─ Gate 3: file:line + concrete failure? ──────────── no ──▶ DROP
-   │                                                              (unverified)
+   ├─ Gate 3: file:line + concrete failure? ──────────── no ──▶ NEEDS CHECK
+   │                                                              (not proven)
    ▼
 BLOCKER
 ```
 
 ## Gate 1 — Introduced
 
-**Test:** the finding's line appears in `git diff FORK_POINT...HEAD`.
+**Test:** the failure happens at `HEAD` and does not happen at `FORK_POINT`.
 
-Run it. Do not judge by eye.
+The failure can show on a line that the diff did not touch. Example: the diff changes
+what a function returns, and an unchanged caller now crashes. That passes Gate 1. Name
+the diff line that causes it.
+
+Check the diff with a command. Do not judge by eye.
 
 ```bash
 git diff --unified=0 "$FORK_POINT...HEAD" -- <file> | grep -n '^+'
 ```
+
+The failing line is not in the diff? Find the diff line that changed its input: a
+return value, argument, type, default, schema, config key, or a removed export. No such
+line? The failure is pre-existing. Gate 1 fails.
 
 ### Cases
 
 | Case | Gate 1 |
 |---|---|
 | The diff adds line 91 and the bug is on line 91 | Pass |
-| The diff changes a function, the bug is in an untouched line of it | Fail |
+| The diff changes a function, the bug is in an untouched line of it, and the bug also happens at the fork point | Fail |
 | The diff calls an existing broken function for the first time | Pass — the diff made it reachable |
 | The bug existed and the diff moved the line | Fail — moving is not introducing |
 | The diff deletes a guard that used to prevent the bug | Pass |
+| The diff makes `loadUser()` return null, and an unchanged caller reads `user.id` | Pass — the diff caused it. Anchor on the caller. |
+| The diff renames a config key, and an unchanged file still reads the old key | Pass |
 
 ### Why this gate exists
 
@@ -65,6 +75,7 @@ Exactly one of these. The list is closed. Only the user extends it.
 
 | Category | Example |
 |---|---|
+| Wrong result on a reachable input | A discount check uses `> 100` where the rule is "100 or more", so an order of exactly 100 pays full price |
 | Security hole | SQL built by string concatenation from a request field |
 | Missing authorization | A route that reads another tenant's data with no check |
 | Leaked secret | An API key committed, or a token written to a log line |
@@ -104,7 +115,12 @@ You must be able to write this sentence:
 
 > With input **X**, line **file:N** produces **Y**, and the correct result is **Z**.
 
-If you cannot fill all four slots, the finding is not verified.
+If you cannot fill all four slots, the finding is not verified. It goes to
+`NEEDS CHECK`, not to the bin. A human then decides. Exception: a security or data-loss
+risk stays a blocker, as SKILL.md "When you are unsure" says.
+
+`NEEDS CHECK` holds max 3 items. Rank them by the damage if they are real. Before you
+move a finding there, try to prove it or kill it. Most findings die at a guard.
 
 ### Verify by reading, not by guessing
 
@@ -117,9 +133,9 @@ If you cannot fill all four slots, the finding is not verified.
 
 | Claim | Verified? |
 |---|---|
-| "`user.id` may be null" — and the caller checks `if (!user) return` on the line above | No. Drop. |
+| "`user.id` may be null" — and the caller checks `if (!user) return` on the line above | No. A guard disproves it. Drop. |
 | "`user.id` may be null" — and the API type marks `user` optional, no guard, route is public | Yes |
-| "This might have a race condition" | No. No input, no concrete result. Drop. |
+| "This might have a race condition" | No. No input, no concrete result. `NEEDS CHECK` if it names the shared state and the two writers. Drop it otherwise. |
 | "Two requests within 10 ms both pass the check at line 40 and both write, so the second overwrites the first" | Yes |
 
 ## Counting the optional list

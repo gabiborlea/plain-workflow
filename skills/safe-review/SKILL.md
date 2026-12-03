@@ -29,6 +29,21 @@ No pull request? Use the working diff:
 `git diff $(git merge-base HEAD origin/<base>)...HEAD`. Then `FORK_POINT` is that
 merge-base and `HEAD_SHA` is `HEAD`.
 
+### 1b. Check out the code under review
+
+For a pull request, review the PR head, not the local checkout. The local checkout can
+be main or another branch. Then the engine reads the wrong code and finds nothing.
+
+```bash
+git fetch origin "pull/<NUMBER>/head"
+git worktree add --detach "${TMPDIR:-/tmp}/safe-review-<REPO>-<NUMBER>" <HEAD_SHA>
+```
+
+This path is `REVIEW_DIR`. Read every file from `REVIEW_DIR`. Step 7 removes it.
+If the path already exists from an earlier review, remove it with step 7 first.
+
+No pull request? `REVIEW_DIR` is the repo root. The branch is already checked out.
+
 ### 2. Get the acceptance criteria
 
 In order of preference:
@@ -105,11 +120,29 @@ Configured reviewer <name> not found. Falling back to builtin.
 
 Never stop over a missing engine. The user still gets a verdict.
 
+**Give the engine the scope by name.** Many engines scope by `git diff` or
+`gh pr view`. `git diff` shows only uncommitted changes, so the engine sees nothing.
+It returns 0 findings, and an unreviewed diff passes as SAFE TO MERGE. Pass this text
+as the engine's argument, or put it in the prompt of each agent it starts:
+
+```
+Review only this range: git -C <REVIEW_DIR> diff <FORK_POINT>...<HEAD_SHA>
+Read files from <REVIEW_DIR>. Ignore uncommitted changes and the local branch.
+```
+
+The engine found 0 changed files? It read the wrong scope. Say so in one line. Then
+continue with the builtin pass only, and name the engine as `builtin` in the output.
+
 #### The builtin pass
 
-No fan-out. Read the fork-point diff and hunt **only** the Gate 2 categories:
+Run it after every engine, not only when the engine is `builtin`. External engines
+spend most of their effort on style. This pass hunts bugs only.
+
+No fan-out. Read the fork-point diff in `REVIEW_DIR` and hunt **only** the Gate 2
+categories:
 
 - An acceptance criterion that the diff fails to meet.
+- A wrong result on a reachable input: a wrong value, branch, boundary, or order.
 - Security hole, missing authorization, leaked secret.
 - Data loss or corruption.
 - Crash on a reachable path.
@@ -118,8 +151,16 @@ No fan-out. Read the fork-point diff and hunt **only** the Gate 2 categories:
 - A repo-mandated rule the diff breaks (raw SQL where a query builder is required).
 - A migration out of sequence with the base branch.
 
-Read each changed file whole, not the hunk alone. Follow the callers of every changed
-function. Skip everything the list does not name.
+Read each changed file whole, not the hunk alone. Skip everything the list does not name.
+
+Then look past the diff. For each changed function, return value, argument, type,
+default, schema, config key, or removed export:
+
+1. Find every caller and every reader in `REVIEW_DIR`, unchanged files included.
+   Use `git -C <REVIEW_DIR> grep -n <name>`.
+2. Check that each one still works with the new behavior.
+
+A break in an unchanged caller is the bug that a diff-only review misses most often.
 
 Whatever the engine, its output still passes through the three gates in step 4. The
 engine is swappable. The filter is not.
@@ -131,12 +172,14 @@ Every finding passes through three gates. Full rules and worked cases:
 
 | Gate | Test | Fail means |
 |---|---|---|
-| 1 Introduced | The finding sits on a line this diff added or changed, measured from `FORK_POINT`. | Drop to optional. Pre-existing never blocks. |
+| 1 Introduced | The failure happens at `HEAD_SHA` and not at `FORK_POINT`. The line can be an unchanged caller, if the diff causes the break. | Drop to optional. Pre-existing never blocks. |
 | 2 Blocking | It breaks an acceptance criterion or the happy path, **or** it is unsafe for main. | Drop to optional. |
-| 3 Verified | You have a `file:line` and can state the concrete failure: input, then wrong result. | Drop entirely. Unverified findings are noise. |
+| 3 Verified | You have a `file:line` and can state the concrete failure: input, then wrong result. | Not proven, but it passed Gates 1 and 2? Move it to `NEEDS CHECK`. Otherwise drop it. |
 
 **Unsafe for main** means exactly one of:
 
+- Wrong result on a reachable input. A user, a caller, or stored data gets a wrong
+  value. Example: an off-by-one in a total, or a filter that drops valid rows.
 - Security hole. Injection, auth bypass, missing authorization check.
 - Leaked secret. Key, token, or password in code, config, or logs.
 - Data loss or corruption.
@@ -165,7 +208,7 @@ or
 ```
 VERDICT: NOT SAFE
 
-BLOCKERS (3)
+BLOCKERS (4)
   1. src/api.ts:91
      The caller gets 201, but the file is lost. Cause: a 500 from S3 is caught and logged.
      Fix: rethrow, or return 502.
@@ -178,6 +221,14 @@ BLOCKERS (3)
      Any user can read another tenant's exports. Cause: the new route skips the tenant
      check that api/CLAUDE.md:8 requires: "Every route must check the tenant."
      Fix: call requireTenant() first, as the other routes do.
+
+  4. src/export.ts:33
+     Every export crashes. Cause: loadUser() now returns null for a deleted user.
+     Caused by: src/users.ts:18. This caller still reads user.id.
+     Fix: check for null here, as the other callers do.
+
+NEEDS CHECK (1, not proven)
+  - src/queue.ts:52: two workers can take the same job. No input found that proves it.
 
 AC CHECK
   [x] Over 100 requests in 60 s returns 429. Proof: ratelimit.ts:40.
@@ -200,6 +251,11 @@ Rules for the output:
 - Verdict on line 1. Always.
 - One blocker per numbered item. Three lines: `file:line`, then the effect and the
   cause, then the fix.
+- A blocker on an unchanged line adds a `Caused by:` line. It names the diff line that
+  causes the break.
+- `NEEDS CHECK` lists findings that passed Gates 1 and 2 but not Gate 3. Max 3 items,
+  one line each: `file:line`, the risk, and why it is not proven. They do not change
+  the verdict. A human checks them. Omit the section when it is empty.
 - `AC CHECK` lists every acceptance criterion with proof or a gap.
 - `RULES CHECK` lists every gating rule from step 2b, quoted, with proof or a gap. A
   gap from a break this diff introduced is a blocker of its own, which quotes the rule.
@@ -227,7 +283,8 @@ without an answer. Asking first adds a second, empty confirmation.
 ### 7. Remove the review worktrees
 
 When the review of a pull request is done, remove every worktree that this review
-created for it, yours or a subagent's. Do not wait for the user to ask.
+created for it: `REVIEW_DIR`, and any worktree of a subagent. Do not wait for the user
+to ask. `REVIEW_DIR` is detached, so it has no branch to delete.
 
 1. Check that `git -C <worktree> status --short` is empty. If it is not, stop and ask.
 2. Run `git worktree remove -f -f <worktree>`. A subagent worktree is locked, so one `-f`
@@ -239,7 +296,8 @@ Never remove a worktree that this review did not create.
 
 ## When you are unsure
 
-A finding you cannot verify is not a finding. Drop it.
-
 A finding that might be blocking but you cannot prove the failure: state it as a
-blocker only if the risk is security or data loss. Otherwise it goes to optional.
+blocker only if the risk is security or data loss. Otherwise it goes to `NEEDS CHECK`.
+Never drop a possible blocker without a trace.
+
+A finding that would not block even if proven: drop it.

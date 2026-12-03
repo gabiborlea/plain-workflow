@@ -166,11 +166,18 @@ No file yet? The first `/safe-review` asks once and saves the answer.
 A configured engine that is missing gets one warning line, then falls back to
 `builtin`. `safe-review` never stops over it.
 
+For a pull request, it checks out the PR head in a temporary worktree. It gives the
+engine the exact fork-point range, because many engines read only uncommitted changes.
+After the engine, it always runs its own bug pass. That pass also checks unchanged
+callers of every changed function.
+
 Whatever the engine, every finding then passes three gates:
 
-1. **Introduced** by this diff, measured from the real fork point.
-2. **Blocking** — breaks an acceptance criterion, or is unsafe for main (security,
-   leaked secret, data loss, crash, silent error swallow, broken existing behaviour).
+1. **Introduced** — caused by this diff, measured from the real fork point. A break in
+   an unchanged caller counts, if the diff causes it.
+2. **Blocking** — breaks an acceptance criterion, or is unsafe for main (wrong result,
+   security, leaked secret, data loss, crash, silent error swallow, broken existing
+   behaviour).
 3. **Verified** — a `file:line` plus input → wrong result.
 
 Before the gates, it reads the repo's rule files: the root `CLAUDE.md` and `AGENTS.md`,
@@ -178,8 +185,9 @@ and any in a folder above a changed file. It keeps the gating rules (must, never
 mandatory, required, review-blocking, or enforced by CI) that the diff touches. The
 output lists each one under `RULES CHECK`, and a broken one is a blocker.
 
-Fail any gate and the finding drops to a list of at most 5 optional notes. The engine
-is swappable. The filter is not.
+Fail Gate 1 or 2 and the finding drops to a list of at most 5 optional notes. Pass
+both but fail Gate 3, and the finding goes to `NEEDS CHECK`, max 3 items, for a human to
+check. The engine is swappable. The filter is not.
 
 Output goes to chat. `safe-review` never posts. For a pull request, it hands off to
 `post-review`.
@@ -191,8 +199,8 @@ without an answer.
 
 | Verdict | Questions |
 |---|---|
-| SAFE TO MERGE | Approve? · Post the optional findings: all, pick which, or none? |
-| NOT SAFE | Post the blockers: all, pick which, or none? · The same for the optional findings · Request changes? |
+| SAFE TO MERGE | Approve? · Post the needs-check and the optional findings: all, pick which, or none? |
+| NOT SAFE | Post the blockers: all, pick which, or none? · The same for the needs-check and the optional findings · Request changes? |
 
 Posted blockers with "Request changes" give `REQUEST_CHANGES`. Approval gives `APPROVE`.
 Anything else is a `COMMENT` review. No comment carries a "blocking" or "optional"

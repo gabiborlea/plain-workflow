@@ -36,6 +36,10 @@ BLOCKERS (2)
      A 500 from S3 is caught and logged, so the caller gets 201 and the file is lost.
      Rethrow, or return 502.
 
+NEEDS CHECK (1)
+  1. src/queue.ts:52  (inline)
+     Two workers can take the same job here. Is the row locked before the update?
+
 OPTIONAL (1)
   1. src/util.ts:88  (review body)
      This map only checks membership. A Set is clearer.
@@ -51,6 +55,7 @@ Then use one `AskUserQuestion` call.
 | Question | Options |
 |---|---|
 | Approve PR #N? | Approve · Do not approve |
+| Post the N needs-check findings as comments? (only if there are any) | Post all · Pick which · Post none |
 | Post the N optional findings as comments? (only if there are any) | Post all · Pick which · Post none |
 
 **Verdict NOT SAFE:**
@@ -58,6 +63,7 @@ Then use one `AskUserQuestion` call.
 | Question | Options |
 |---|---|
 | Post the N blockers as comments? | Post all · Pick which · Post none |
+| Post the N needs-check findings as comments? (only if there are any) | Post all · Pick which · Post none |
 | Post the N optional findings as comments? (only if there are any) | Post all · Pick which · Post none |
 | Request changes if blockers are posted? | Request changes · Comment only |
 
@@ -83,6 +89,8 @@ Nothing selected and no approval? Say `Nothing posted.` and stop.
   "Optional", "Nit", "Suggestion", or a severity tag. The event carries the weight.
 - Blocker: what fails and how, then the fix. Example:
   `A 500 from S3 is caught and logged, so the caller gets 201 and the file is lost. Rethrow, or return 502.`
+- Needs check: the risk, then the question. Example:
+  `Two workers can take the same job here. Is the row locked before the update?`
 - Optional: one sentence. Example: `` `d` does not say what it holds. `payload` is clearer. ``
 - Max 20 words per sentence. No praise. No sign-off.
 
