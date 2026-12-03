@@ -163,8 +163,9 @@ No file yet? The first `/safe-review` asks once and saves the answer.
 | `builtin` | `safe-review`'s own narrow pass. No plugin needed. |
 | any other name | Treated as a skill, agent, or slash command and invoked |
 
-A configured engine that is missing gets one warning line, then falls back to
-`builtin`. `safe-review` never stops over it.
+A named engine is the only engine. If it is missing, denied, or cannot start its
+agents, `safe-review` stops with `NO VERDICT` and posts nothing. Only `auto` falls
+through to `builtin`. With more than one pull request, it reviews one at a time.
 
 For a pull request, it checks out the PR head in a temporary worktree. It gives the
 engine the exact fork-point range, because many engines read only uncommitted changes.
