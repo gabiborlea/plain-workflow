@@ -1,9 +1,9 @@
 import { expect, test } from 'claude-code/testing'
 
-import { parseKeys } from './register'
+import { parseKeys } from './plain-config'
 
 const PANE = {
-  plugin: 'plain-config',
+  plugin: 'plain-workflow',
   component: 'Pane',
   requestId: 'plain-config',
   props: { title: 't', isFocused: true, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },

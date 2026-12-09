@@ -2,6 +2,6 @@ export type ConfigView = { text: string; error: string }
 
 declare module 'claude-code' {
   interface PluginState {
-    'plain-config': { view: Shaped<ConfigView> }
+    'plain-workflow': { view: Shaped<ConfigView> }
   }
 }

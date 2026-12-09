@@ -8,7 +8,7 @@ const REVIEWERS = ['auto', 'pr-review-toolkit:review-pr', 'code-review', 'builti
 const EPICS = ['off', 'ask', 'auto']
 const DEFAULTS = { reviewer: 'auto', jira_host: '', jira_keys: {}, epics: 'off' }
 
-const view = atom({ plugin: 'plain-config', key: 'view' } as const, { text: '', error: '' }, {
+const view = atom({ plugin: 'plain-workflow', key: 'view' } as const, { text: '', error: '' }, {
   shape: 'view-1',
 })
 

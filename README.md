@@ -290,13 +290,7 @@ A filled-in example:
 
 ### Change the config in a pane
 
-The optional `plain-config` mod shows the config in a pane. Install it from this marketplace:
-
-```
-/plugin install plain-config --marketplace gabiborlea/plain-workflow
-```
-
-Type `/plain-config` to open the pane. Pick a value or press Enter in a field to save it. The mod keeps every other key. It never writes over a file that is not valid JSON.
+The plugin ships a pane that shows the config. Type `/plain-config` to open it. Pick a value or press Enter in a field to save it. The pane keeps every other key. It never writes over a file that is not valid JSON.
 
 ### strict and flavored
 
@@ -337,11 +331,13 @@ None of these are required. The repo works without them.
 uninstall.sh        removes an old install.sh setup
 config.example.json copy to ~/.claude/plain-workflow.json to set the engine and Jira
 CLAUDE-BLOCK.md     added to each session by the SessionStart hook
-mods/plain-config/  optional mod: a pane to show and change the config
 hooks/
-  hooks.json                wires the 2 hooks below
+  hooks.json                wires the 2 hooks below and the plain-config module
   session-start.sh          SessionStart, adds CLAUDE-BLOCK.md
   plain-speak-reminder.sh   UserPromptSubmit, re-injects the rules each turn
+  plain-config.tsx          /plain-config, a pane to show and change the config
+  plain-config.test.tsx     its tests: claude plugin test .
+types/index.d.ts    the pane's state contract
 skills/
   plain-speak/SKILL.md
   simple-english/            vendored: SKILL.md, linter.py, lint-hook.sh

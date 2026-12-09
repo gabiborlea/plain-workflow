@@ -1,1 +1,0 @@
-{ "name": "plain-config", "version": "0.1.0", "description": "Show and change the plain-workflow config in a pane", "types": "./types/index.d.ts" }
