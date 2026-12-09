@@ -288,6 +288,16 @@ A filled-in example:
 | `jira_keys` | Project prefix to STE mode. Presence marks the prefix as a Jira ticket; the value is `strict` or `flavored`. |
 | `epics` | How `write-ticket` links an epic. `off` skips it. `ask` always asks. `auto` links one clear match without a question. With no match, `ask` and `auto` both ask whether to create an epic. |
 
+### Change the config in a pane
+
+The optional `plain-config` mod shows the config in a pane. Install it from this marketplace:
+
+```
+/plugin install plain-config --marketplace gabiborlea/plain-workflow
+```
+
+Type `/plain-config` to open the pane. Pick a value or press Enter in a field to save it. The mod keeps every other key. It never writes over a file that is not valid JSON.
+
 ### strict and flavored
 
 The two writing modes from `simple-english`. They control how hard STE is applied to a
@@ -327,6 +337,7 @@ None of these are required. The repo works without them.
 uninstall.sh        removes an old install.sh setup
 config.example.json copy to ~/.claude/plain-workflow.json to set the engine and Jira
 CLAUDE-BLOCK.md     added to each session by the SessionStart hook
+mods/plain-config/  optional mod: a pane to show and change the config
 hooks/
   hooks.json                wires the 2 hooks below
   session-start.sh          SessionStart, adds CLAUDE-BLOCK.md

@@ -12,6 +12,12 @@
       "description": "Plain-speak rules, ticket skills, and a safe-review to post-review flow.",
       "source": "./",
       "category": "productivity"
+    },
+    {
+      "name": "plain-config",
+      "description": "A pane that shows and changes the plain-workflow config.",
+      "source": "./mods/plain-config",
+      "category": "productivity"
     }
   ]
 }
