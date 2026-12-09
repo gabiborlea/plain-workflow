@@ -38,7 +38,7 @@ Restart Claude Code afterwards. The plugin brings three things:
 
 The review engine and the Jira keys live in `~/.claude/plain-workflow.json`. The plugin
 does not create it. The first `/safe-review` asks for the engine and creates the file.
-Add `jira_host` and `jira_keys` there by hand. See [Configuration](#configuration).
+Add `jira_host`, `jira_keys` and `epics` there by hand. See [Configuration](#configuration).
 
 Remove the plugin with `/plugin uninstall plain-workflow@plain-workflow`.
 
@@ -261,7 +261,8 @@ Shipped defaults, all empty, so a fresh clone assumes nothing about your organis
 {
   "reviewer": "auto",
   "jira_host": "",
-  "jira_keys": {}
+  "jira_keys": {},
+  "epics": "off"
 }
 ```
 
@@ -275,7 +276,8 @@ A filled-in example:
     "ENG": "flavored",
     "SUP": "flavored",
     "REL": "strict"
-  }
+  },
+  "epics": "ask"
 }
 ```
 
@@ -284,6 +286,7 @@ A filled-in example:
 | `reviewer` | Which engine `safe-review` runs. See above. |
 | `jira_host` | Your Jira host. Empty means GitHub only. |
 | `jira_keys` | Project prefix to STE mode. Presence marks the prefix as a Jira ticket; the value is `strict` or `flavored`. |
+| `epics` | How `write-ticket` links an epic. `off` skips it. `ask` always asks. `auto` links one clear match without a question. With no match, `ask` and `auto` both ask whether to create an epic. |
 
 ### strict and flavored
 

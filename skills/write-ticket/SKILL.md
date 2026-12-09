@@ -58,11 +58,21 @@ Never ask a question the draft already answers.
 
 ### 4. Finalise
 
-Fill the answers in. Run the `simple-english` self-lint pass. Show the finished ticket.
+Fill the answers in. Run the `simple-english` self-lint pass. Pick the epic, see
+[Epics](#epics). Show the finished ticket and its epic.
 
 ### 5. Ask before creating
 
 Show the body. Then ask whether to create it.
+
+If the user approved a new epic in step 4, create the epic first. Note its key at once.
+A retry never creates it again. Then create the ticket linked to it. Link to an
+existing epic in the same create call.
+
+- The epic create fails: show the error. Ask whether to create the ticket without an
+  epic, or stop.
+- The ticket create fails after the epic exists: name the epic key. Tell the user to
+  link the pasted ticket to it, or delete the epic.
 
 - Jira: create through the Atlassian MCP, or
   `gh api -X POST -H "Accept: application/json" https://<jira_host>/rest/api/2/issue`.
@@ -70,6 +80,48 @@ Show the body. Then ask whether to create it.
 - GitHub: `gh issue create --title "..." --body-file <file>`.
 
 Never create a ticket without an explicit yes.
+
+## Epics
+
+`epics` in `~/.claude/plain-workflow.json` sets the mode. A missing key means `off`.
+
+| Value | Effect |
+|---|---|
+| `off` | Skip this section. |
+| `ask` | Find candidate epics. Always ask which one to use. |
+| `auto` | Find candidate epics. One clear match links without a question. Else ask. |
+
+**Find candidates.** Search the open epics of the ticket's project:
+
+- Jira: JQL `project = <KEY> AND issuetype = Epic AND statusCategory != Done`.
+- GitHub: `gh issue list --label epic --state open --json number,title,body`.
+
+Compare each epic's title and description with the ticket's Problem and Scope. Keep at
+most 2 that fit, so the question stays within its 4 options. A clear match covers the
+same feature or goal, not only the same area.
+
+**Ask.** One `AskUserQuestion`: each candidate by key and title, then `No epic`, then
+`Create a new epic`. In `auto` mode with one clear match, skip the question. Name the
+epic in the finished ticket so the user can change it at step 5.
+
+**No candidates.** Always ask, in every mode except `off`: `No epic fits. Create one?`
+
+**New epic.** On a yes, or on `Create a new epic`, draft the epic: a title and a 1 to 2
+sentence goal. Show it with the ticket.
+
+**Link.**
+
+A `jira_host` that ends in `.atlassian.net` is Jira Cloud. Any other host is Jira Data
+Center.
+
+- Jira Cloud: set `"parent": {"key": "<EPIC>"}`.
+- Jira Data Center: set the `Epic Link` custom field. Get its id from `/rest/api/2/field`.
+  A new epic also needs the `Epic Name` field. Use the epic title.
+- GitHub: add `Part of #<epic>` as the first line of the body. Create a new epic with
+  `--label epic`, or the next search cannot find it. If `gh label list --search epic`
+  shows no such label, run `gh label create epic` first.
+
+If the search fails, say so in one line. Continue without an epic.
 
 ## Template
 

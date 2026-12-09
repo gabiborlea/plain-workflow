@@ -84,7 +84,7 @@ key means `auto`.
 **No config file yet?** Ask once, with one `AskUserQuestion`: "Which review engine
 should safe-review use?" Offer `auto (Recommended)`, then each engine below that exists
 here, then `builtin`. Save the answer with the shape of the plugin's
-`config.example.json`: `{"reviewer": "<value>", "jira_host": "", "jira_keys": {}}`.
+`config.example.json`: `{"reviewer": "<value>", "jira_host": "", "jira_keys": {}, "epics": "off"}`.
 Save the bare value, such as `auto`, never the option label `auto (Recommended)`.
 Then run that engine. Never ask again once the file exists.
 

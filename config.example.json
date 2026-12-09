@@ -1,5 +1,6 @@
 {
   "reviewer": "auto",
   "jira_host": "",
-  "jira_keys": {}
+  "jira_keys": {},
+  "epics": "off"
 }
