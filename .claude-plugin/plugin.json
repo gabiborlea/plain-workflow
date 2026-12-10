@@ -1,6 +1,6 @@
 {
   "name": "plain-workflow",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Short exact output, scoped tickets, and reviews that block only on real merge risks.",
   "types": "./types/index.d.ts",
   "author": {

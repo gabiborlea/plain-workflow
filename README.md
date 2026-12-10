@@ -204,8 +204,8 @@ without an answer.
 | NOT SAFE | Post the blockers: all, pick which, or none? · The same for the needs-check and the optional findings · Request changes? |
 
 Posted blockers with "Request changes" give `REQUEST_CHANGES`. Approval gives `APPROVE`.
-Anything else is a `COMMENT` review. No comment carries a "blocking" or "optional"
-label. On your own pull request, GitHub allows comments only.
+Anything else is a `COMMENT` review. Each comment starts with one label: `Blocker`,
+`Needs check`, or `Optional`. On your own pull request, GitHub allows comments only.
 
 ### /ship-it
 

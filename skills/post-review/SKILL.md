@@ -33,16 +33,17 @@ Write the comments first (steps 4 and 5), then print them in chat before you ask
 ```
 BLOCKERS (2)
   1. src/api.ts:91  (inline)
-     A 500 from S3 is caught and logged, so the caller gets 201 and the file is lost.
-     Rethrow, or return 502.
+     **Blocker:** A 500 from S3 is caught and logged, so the caller gets 201 and the
+     file is lost. Rethrow, or return 502.
 
 NEEDS CHECK (1)
   1. src/queue.ts:52  (inline)
-     Two workers can take the same job here. Is the row locked before the update?
+     **Needs check:** Two workers can take the same job here. Is the row locked before
+     the update?
 
 OPTIONAL (1)
   1. src/util.ts:88  (review body)
-     This map only checks membership. A Set is clearer.
+     **Optional:** This map only checks membership. A Set is clearer.
 ```
 
 The question dialog can hide the chat above it. So also put the same list, with the
@@ -85,13 +86,14 @@ Nothing selected and no approval? Say `Nothing posted.` and stop.
 
 ### 4. Write the comments
 
-- **No label.** Never start a comment with or include "Blocking", "Blocker",
-  "Optional", "Nit", "Suggestion", or a severity tag. The event carries the weight.
+- **One label first.** Start each comment with the label of its group: `**Blocker:**`,
+  `**Needs check:**`, or `**Optional:**`. Use no other label, such as "Critical", "Nit",
+  or "Suggestion".
 - Blocker: what fails and how, then the fix. Example:
-  `A 500 from S3 is caught and logged, so the caller gets 201 and the file is lost. Rethrow, or return 502.`
+  `**Blocker:** A 500 from S3 is caught and logged, so the caller gets 201 and the file is lost. Rethrow, or return 502.`
 - Needs check: the risk, then the question. Example:
-  `Two workers can take the same job here. Is the row locked before the update?`
-- Optional: one sentence. Example: `` `d` does not say what it holds. `payload` is clearer. ``
+  `**Needs check:** Two workers can take the same job here. Is the row locked before the update?`
+- Optional: one sentence. Example: `` **Optional:** `d` does not say what it holds. `payload` is clearer. ``
 - Max 20 words per sentence. No praise. No sign-off.
 
 ### 5. Anchor each comment
