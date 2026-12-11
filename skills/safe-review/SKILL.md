@@ -84,7 +84,7 @@ key means `auto`.
 **No config file yet?** Ask once, with one `AskUserQuestion`: "Which review engine
 should safe-review use?" Offer `auto (Recommended)`, then each engine below that exists
 here, then `builtin`. Save the answer with the shape of the plugin's
-`config.example.json`: `{"reviewer": "<value>", "jira_host": "", "jira_keys": {}, "epics": "off"}`.
+`config.example.json`: `{"reviewer": "<value>", "jira_host": "", "jira_keys": {}, "epics": "off", "post_review": "ask"}`.
 Save the bare value, such as `auto`, never the option label `auto (Recommended)`.
 Then run that engine. Never ask again once the file exists.
 
@@ -295,7 +295,8 @@ Output goes to chat. This skill never comments on GitHub.
 
 For a pull request, load `post-review` in the same turn and follow it. **Do not ask
 whether to start it.** Its own questions are the confirmation, and it posts nothing
-without an answer. Asking first adds a second, empty confirmation.
+without an answer. Asking first adds a second, empty confirmation. With `post_review`
+set to `auto`, the config is the confirmation, and `post-review` asks nothing.
 
 ### 7. Remove the review worktrees
 

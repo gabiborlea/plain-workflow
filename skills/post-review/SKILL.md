@@ -10,7 +10,20 @@ Load `plain-speak` first.
 Input: the `safe-review` output in this conversation. No `safe-review` output? Say
 `Run /safe-review first.` and stop.
 
-Nothing goes to GitHub until the user answers the questions in step 2.
+Nothing goes to GitHub until the user answers the questions in step 2. The only
+exception is auto mode.
+
+**Auto mode.** Read `.post_review` from `~/.claude/plain-workflow.json`. A missing file
+or key means `ask`. The value `auto` is a standing request to post, given once in the
+config. Then skip the questions in step 2:
+
+- Post every blocker, every needs-check finding, and every optional finding.
+- At least 1 blocker: the event is `REQUEST_CHANGES`. Else the event is `COMMENT`.
+- Never approve. Approval stays with a human.
+- `SELF` = `self`: the event is `COMMENT`.
+- No findings: say `Nothing posted.` and stop.
+
+Run steps 1, 4, 5 and 6. Print the comments in chat before step 6, as in step 2.
 
 ## Workflow
 

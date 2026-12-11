@@ -18,7 +18,7 @@ SCOPE: change only what the ticket or PR names. No unasked refactor, rename, ref
 
 COMMENTS: only the non-obvious why.
 
-REVIEW ENGINE: for /safe-review, run the reviewer set in ~/.claude/plain-workflow.json without asking, even if it spawns agents. If that file is missing, ask once which engine to use (safe-review step 3). Never offer to run it instead. A named engine never falls back to builtin: if it cannot run, stop with no verdict. One PR at a time. On a PR, start post-review right after the verdict, without asking: its questions are the confirmation.
+REVIEW ENGINE: for /safe-review, run the reviewer set in ~/.claude/plain-workflow.json without asking, even if it spawns agents. If that file is missing, ask once which engine to use (safe-review step 3). Never offer to run it instead. A named engine never falls back to builtin: if it cannot run, stop with no verdict. One PR at a time. On a PR, start post-review right after the verdict, without asking: its questions are the confirmation. With post_review auto, it posts without questions.
 EOF
 )
 

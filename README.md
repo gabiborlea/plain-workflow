@@ -38,7 +38,7 @@ Restart Claude Code afterwards. The plugin brings three things:
 
 The review engine and the Jira keys live in `~/.claude/plain-workflow.json`. The plugin
 does not create it. The first `/safe-review` asks for the engine and creates the file.
-Add `jira_host`, `jira_keys` and `epics` there by hand. See [Configuration](#configuration).
+Add `jira_host`, `jira_keys`, `epics` and `post_review` there by hand. See [Configuration](#configuration).
 
 Remove the plugin with `/plugin uninstall plain-workflow@plain-workflow`.
 
@@ -207,6 +207,9 @@ Posted blockers with "Request changes" give `REQUEST_CHANGES`. Approval gives `A
 Anything else is a `COMMENT` review. Each comment starts with one label: `Blocker`,
 `Needs check`, or `Optional`. On your own pull request, GitHub allows comments only.
 
+With `post_review` set to `auto`, it asks nothing. It posts every finding. Blockers give
+`REQUEST_CHANGES`, and all other reviews give `COMMENT`. It never approves.
+
 ### /ship-it
 
 Ships the uncommitted changes in one run: ticket, branch, commit, safe review, push,
@@ -262,7 +265,8 @@ Shipped defaults, all empty, so a fresh clone assumes nothing about your organis
   "reviewer": "auto",
   "jira_host": "",
   "jira_keys": {},
-  "epics": "off"
+  "epics": "off",
+  "post_review": "ask"
 }
 ```
 
@@ -277,7 +281,8 @@ A filled-in example:
     "SUP": "flavored",
     "REL": "strict"
   },
-  "epics": "ask"
+  "epics": "ask",
+  "post_review": "auto"
 }
 ```
 
@@ -287,6 +292,7 @@ A filled-in example:
 | `jira_host` | Your Jira host. Empty means GitHub only. |
 | `jira_keys` | Project prefix to STE mode. Presence marks the prefix as a Jira ticket; the value is `strict` or `flavored`. |
 | `epics` | How `write-ticket` links an epic. `off` skips it. `ask` always asks. `auto` links one clear match without a question. With no match, `ask` and `auto` both ask whether to create an epic. |
+| `post_review` | How `post-review` posts. `ask` asks which findings to post. `auto` posts every finding without a question. A missing key means `ask`. |
 
 ### Change the config in a pane
 

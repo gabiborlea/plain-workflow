@@ -6,7 +6,8 @@ import type { ConfigView } from '../types'
 const PANE = 'plain-config'
 const REVIEWERS = ['auto', 'pr-review-toolkit:review-pr', 'code-review', 'builtin']
 const EPICS = ['off', 'ask', 'auto']
-const DEFAULTS = { reviewer: 'auto', jira_host: '', jira_keys: {}, epics: 'off' }
+const POST_REVIEW = ['ask', 'auto']
+const DEFAULTS = { reviewer: 'auto', jira_host: '', jira_keys: {}, epics: 'off', post_review: 'ask' }
 
 const view = atom({ plugin: 'plain-workflow', key: 'view' } as const, { text: '', error: '' }, {
   shape: 'view-1',
@@ -147,6 +148,14 @@ export const register: Register = on => {
               onSelect={value => save($, 'reviewer', value)}
             />
             {hint('What /safe-review runs. auto picks the first one installed.')}
+            <Select
+              key="post_review"
+              label="Post      "
+              options={POST_REVIEW.map(value => ({ value }))}
+              value={POST_REVIEW.includes(config.post_review) ? config.post_review : 'ask'}
+              onSelect={value => save($, 'post_review', value)}
+            />
+            {hint('ask asks what to post · auto posts every finding, never approves')}
           </Box>
         ))}
         {card('Tickets', (
